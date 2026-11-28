@@ -80,6 +80,7 @@ Configure your deployment by setting environment variables in `.env`:
 - `DOCKER_NOTEBOOK_IMAGE`: Which notebook image to spawn (e.g., `jupyterhub/nvidia-pytorch:latest`)
 - `CONFIGPROXY_AUTH_TOKEN`: Proxy authentication token
 - `DOCKER_NETWORK_NAME`: Docker network name (default: `jupyterhub`)
+- `SCHEDULE_SHEET_ID` (required): ID of the Google Sheet with the booking schedule, the part between `/d/` and `/edit` in its URL. The sheet must be shared as "Anyone with the link can view". Non-admin users can only start a server on dates where the sheet's Date/User table (starting at `B6:C`) lists their username (case-insensitive, text in brackets ignored, dates in WIB). A hub service stops their server within 5 minutes once their day ends. If the sheet can't be read, new spawns are refused and running servers are left alone.
 
 ## Adding Custom Images
 

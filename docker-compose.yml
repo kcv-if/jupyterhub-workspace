@@ -73,6 +73,7 @@ services:
     volumes:
       - "ssl:${SSL_VOLUME_CONTAINER}:rw"
       - "./images/jupyterhub/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro"
+      - "./images/jupyterhub/schedule.py:/srv/jupyterhub/schedule.py:ro"
     environment:
       PYTHONUNBUFFERED: "1"
       CONFIGPROXY_AUTH_TOKEN: ${CONFIGPROXY_AUTH_TOKEN}
@@ -84,6 +85,8 @@ services:
       INTERNAL_SSL_PATH: ${SSL_VOLUME_CONTAINER}/certs
       # Custom domain for SSL cert alt names
       CUSTOM_DOMAIN: ${CUSTOM_DOMAIN:-}
+      # Google Sheet holding the booking schedule (Date/User table at B6:C)
+      SCHEDULE_SHEET_ID: ${SCHEDULE_SHEET_ID:?set SCHEDULE_SHEET_ID in .env}
     working_dir: ${DATA_VOLUME_CONTAINER}
     command: >
       jupyterhub -f /srv/jupyterhub/jupyterhub_config.py --generate-certs
@@ -113,6 +116,7 @@ services:
       - "data:${DATA_VOLUME_CONTAINER}:rw"
       - "ssl:${SSL_VOLUME_CONTAINER}:rw"
       - "./images/jupyterhub/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro"
+      - "./images/jupyterhub/schedule.py:/srv/jupyterhub/schedule.py:ro"
       - "${HOST_DATA_DIR}:/data"
       - "${HOST_SHARED_DIR}:/shared"
     environment:
@@ -137,6 +141,8 @@ services:
       DOCKER_SPAWN_MEM_LIMIT: ${DOCKER_SPAWN_MEM_LIMIT:-32G}
       # Custom domain for SSL cert alt names
       CUSTOM_DOMAIN: ${CUSTOM_DOMAIN:-}
+      # Google Sheet holding the booking schedule (Date/User table at B6:C)
+      SCHEDULE_SHEET_ID: ${SCHEDULE_SHEET_ID:?set SCHEDULE_SHEET_ID in .env}
     working_dir: ${DATA_VOLUME_CONTAINER}
     command: >
       jupyterhub -f /srv/jupyterhub/jupyterhub_config.py

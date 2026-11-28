@@ -3,8 +3,12 @@ import subprocess
 import pathlib
 import sys
 import shutil
+from tornado import web
 
 c = get_config()  # noqa
+
+sys.path.insert(0, os.path.dirname(__file__))
+import schedule
 
 c.JupyterHub.authenticator_class = 'nativeauthenticator.NativeAuthenticator'
 
@@ -68,6 +72,20 @@ shared_dir = os.environ.get("HOST_SHARED_DIR", "/shared")
 def create_dir_hook(spawner):
     """Create user directory on host before spawning container"""
     username = spawner.user.name
+
+    if not spawner.user.admin:
+        try:
+            booked = schedule.is_booked_today(username)
+        except Exception as e:
+            spawner.log.error("Schedule sheet unreachable: %s", e)
+            booked = None
+        if not booked:
+            msg = (f"You are not booked on the schedule for {schedule.today():%A, %d %B %Y}."
+                   if booked is False else "Could not read the booking schedule, please try again later.")
+            # HTTPError is relayed to the user as-is; other exceptions become a generic 500.
+            err = web.HTTPError(403, msg)
+            err.jupyterhub_message = msg  # what the spawn-pending page displays
+            raise err
 
     # User notebook directory
     user_dir = pathlib.Path(f"/data/jupyterhub-user-{username}")
@@ -188,7 +206,12 @@ c.JupyterHub.load_roles = [
         ],
         # assignment of role's permissions to:
         "services": ["jupyterhub-idle-culler-service"],
-    }
+    },
+    {
+        "name": "schedule-enforcer-role",
+        "scopes": ["list:users", "read:users", "read:servers", "delete:servers"],
+        "services": ["schedule-enforcer"],
+    },
 ]
 
 c.JupyterHub.services = [
@@ -201,5 +224,12 @@ c.JupyterHub.services = [
             "--ssl-enabled=true",
             f"--internal-certs-location={os.environ['INTERNAL_SSL_PATH']}"
         ],
-    }
+    },
+    {
+        # Stops servers of non-admin users who are not booked today (checks every 5 min)
+        "name": "schedule-enforcer",
+        "command": [sys.executable, os.path.join(os.path.dirname(__file__), "schedule.py")],
+        # Managed services don't inherit the hub's environment
+        "environment": {"SCHEDULE_SHEET_ID": schedule.SHEET_ID},
+    },
 ]
